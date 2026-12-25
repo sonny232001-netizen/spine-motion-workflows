@@ -1,0 +1,17 @@
+.agents/
+.claude/
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.log
+*.spine
+*.psd
+*.psb
+*.aep
+*.atlas
+*.png
+*.zip
+*.mp4
+.DS_Store
+Thumbs.db

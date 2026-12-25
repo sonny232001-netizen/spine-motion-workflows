@@ -1,0 +1,27 @@
+{
+  "skeleton": {"spine": "4.2.43", "fps": 30},
+  "bones": [{"name":"root"}, {"name":"kite", "parent":"root"}],
+  "slots": [],
+  "skins": [{"name":"default","attachments":{}}],
+  "animations": {
+    "one_beat_candidate": {"bones":{"kite":{"translatey":[
+      {"value":0},{"time":0.2,"value":25},{"time":0.4,"value":100}
+    ]}}},
+    "one_beat_fitted": {"bones":{"kite":{"translatey":[
+      {"value":0,"curve":[0.133333,0,0.266667,33.333333]},
+      {"time":0.4,"value":100}
+    ]}}},
+    "two_pushes": {"bones":{"kite":{"translate":[
+      {"x":0,"y":0,"curve":[0.10,20,0.20,40,0.1,28,0.2,40]},
+      {"time":0.30,"x":60,"y":40,"curve":[0.4,80,0.5,100,0.4,40,0.5,76]},
+      {"time":0.60,"x":120,"y":90}
+    ]}}},
+    "shared_turn": {"bones":{"kite":{"translate":[
+      {"x":0,"y":0},{"time":0.2,"x":15,"y":12},{"time":0.4,"x":0,"y":30}
+    ]}}},
+    "level_flight": {"bones":{"kite":{"translate":[
+      {"x":0,"y":0},{"time":0.2,"x":30,"y":22},
+      {"time":0.4,"x":60,"y":22},{"time":0.6,"x":90,"y":48}
+    ]}}}
+  }
+}

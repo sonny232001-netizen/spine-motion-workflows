@@ -1,0 +1,19 @@
+[
+  {
+    "source":"mist_frames",
+    "size":[1000,500],
+    "frames":30,
+    "coverage_complete":true,
+    "screen_edges":[[210,105],[400,200],[345,176]]
+  },
+  {
+    "source":"ribbon",
+    "size":[800,400],
+    "coverage_complete":true,
+    "triangles":[
+      {"source_px":[[0,0],[100,0],[0,100]],"screen_px":[[10,20],[64,20],[26,80]]},
+      {"source_px":[[0,0],[100,0],[0,100]],"screen_px":[[0,0],[0,101],[-60,0]]}
+    ]
+  },
+  {"source":"unseen_skin","size":[1024,256],"coverage_complete":false}
+]

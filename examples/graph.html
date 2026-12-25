@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graph Lab · Spine Motion Workflows</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111719;color:#f7f4e6;font:16px/1.55 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:5vh 4vw}header,.bar,.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{color:#a0b2b1;border-bottom:1px solid #34403f;padding-bottom:16px;font:600 13px monospace;letter-spacing:.1em}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.1;letter-spacing:-.04em;margin:36px 0 20px}h2{font-size:20px}p{color:#c6d1cd;max-width:72ch}button{font:inherit;font-size:15px;color:inherit;background:#223033;border:1px solid #405250;border-radius:9px;padding:10px 16px;cursor:pointer}button:hover{border-color:#8fe9c6}button[aria-pressed=true],#play{background:#9ff3ce;color:#0e231f;font-weight:650}nav{display:flex;flex-wrap:wrap;gap:8px}.stage{border:1px solid #3e4b4a;background:#182123;border-radius:16px;margin:24px 0 12px;padding:14px 20px 20px}.readout{color:#ffd584;font:600 16px monospace}svg{width:100%;display:block}input{flex:1;min-width:100px;accent-color:#9ff3ce}footer{color:#9bafaa;font-size:14px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:#bdd1cb}.mint{color:#9ff3ce}.amber{color:#ffd584}
+@media(max-width:580px){.stage{padding:10px}svg{font-size:22px}button{font-size:14px;padding:8px}header{font-size:11px}.controls{gap:8px}.readout{font-size:14px}}
+</style>
+<main>
+<header><span>SPINE MOTION WORKFLOWS</span><span>GRAPH LAB / 01</span></header>
+<h1>Đi qua B hay đặt key ở B?</h1>
+<nav aria-label="Chọn chuyển động">
+<button aria-pressed="true">Một nhịp</button><button aria-pressed="false">Hai lần lấy lực</button><button aria-pressed="false">Giữ độ cao</button>
+</nav>
+<div class="stage">
+<div class="bar"><h2 id="title"></h2><output class="readout" id="num"></output></div>
+<svg viewBox="0 0 800 390" role="img" aria-label="Graph giá trị Y theo frame. Bên dưới là hành trình của cánh diều.">
+<g id="grid"></g>
+<g stroke="#71978d" stroke-dasharray="4 4" id="handles"></g>
+<path id="curve" stroke="#9ff3ce" fill="none" stroke-width="3.6" stroke-linejoin="round"/>
+<g id="keys"></g>
+<path id="trace" fill="none" stroke="#68847b" stroke-width="2" stroke-dasharray="4 6"/>
+<path id="cursor" stroke="#ffcc75" stroke-width="1.5"/>
+<circle id="point" r="5" fill="#ffcc75" stroke="#182123" stroke-width="2"/>
+<g id="kite"><path d="M-16 0L0 -12L16 0L0 12Z" fill="#ffd584"/><path d="M-16 0H16L0 12Z" fill="#fa8451"/><path d="M-16 0q-10 -6 -19 1t-15 0" fill="none" stroke="#f4a770" stroke-width="2.5"/></g>
+</svg>
+<div class="controls"><button id="play">Phát chậm</button><input id="time" type="range" min="0" max="12" step="1" value="6" aria-label="Frame"><button id="prev" aria-label="Frame trước">−1</button><button id="next" aria-label="Frame sau">+1</button></div>
+</div>
+<div class="legend"><span class="mint">◆ Key</span><span>○ Handle</span><span class="amber">● Frame đang xem</span></div>
+<p id="note" aria-live="polite"></p>
+<footer>Phát chậm 6 frame/giây · X tiến đều để thấy rõ thay đổi của Y · Mô phỏng Bézier lý tưởng</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const demos=[
+ {title:"2 key · A → C",note:"Tại F06, Y đạt 25 trên tổng quãng đường 100. B chỉ giúp kiểm tra tốc độ. Kéo hai handle để định hình nhịp lấy đà.",s:[[0,0,0,100/3,12,100]],at:6},
+ {title:"3 key · A → B → C",note:"Ở F09, cánh diều lướt ngang trong chốc lát rồi lại vút lên. Hai handle tại B nằm ngang. B giữ ý đồ phân nhịp dù Y vẫn tăng.",s:[[0,0,28,40,9,40],[9,40,40,76,18,90]],at:9},
+ {title:"4 key · A → B → C → D",note:"Từ F06 đến F12, Y giữ nguyên 22 trong khi X tiếp tục đi tới. Hai key đánh dấu đầu và cuối đoạn ngang. Ví dụ dùng nội suy tuyến tính để bạn thấy rõ hai góc đổi nhịp.",s:[[0,0,22/3,44/3,6,22],[6,22,22,22,12,22],[12,22,22+26/3,22+52/3,18,48]],at:9}
+];
+const slider=el('time'),buttons=Array.from(document.querySelectorAll('nav button'));
+let current,period,timer;
+function sample(f){
+ const [a,p,q,r,b,s]=current.s.find(v=>v[4]>=f);
+ const t=(f-a)/(b-a),u=1-t;
+ return u*u*u*p+3*u*u*t*q+3*u*t*t*r+t*t*t*s;
+}
+const x=f=>60+704*f/period, y=v=>244-2.12*v;
+function frame(f){
+ f=Math.min(period,Math.max(0,f));slider.value=f;
+ const v=sample(f),a=x(f);
+ el('num').textContent='F'+String(f).padStart(2,'0')+' / '+period+'   Y '+v.toFixed(1);
+ el('cursor').setAttribute('d','M'+a+' 22V253');
+ el('point').setAttribute('cx',a);el('point').setAttribute('cy',y(v));
+ el('kite').setAttribute('transform','translate('+a+' '+(365-v*.62)+')');
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Phát chậm'}
+function change(i){
+ stop();current=demos[i];period=current.s.at(-1)[4];slider.max=period;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ el('title').textContent=current.title;el('note').textContent=current.note;
+ let g='',h='',k='',d='',tr='';
+ for(let v=0;v<=100;v+=25)g+='<path d="M60 '+y(v)+'H764"/><text text-anchor="end" x="46" y="'+(y(v)+6)+'">'+v+'</text>';
+ for(let f=0;f<=period;f+=3)g+='<path d="M'+x(f)+' 32V245"/><text text-anchor="middle" x="'+x(f)+'" y="274">F'+f+'</text>';
+ el('grid').innerHTML='<g stroke="#344446" fill="#b7c5c0">'+g+'</g>';
+ for(let z=0;z<=240;z++){
+  const f=z*period/240,v=sample(f),m=(z?'L':'M')+x(f)+' ';
+  d+=m+y(v);tr+=m+(365-v*.62);
+ }
+ for(const [a,p,q,r,b,s] of current.s){
+  for(const [u,v,t,w] of [[a,p,a+(b-a)/3,q],[b,s,b-(b-a)/3,r]]){
+   h+='<path d="M'+x(u)+' '+y(v)+'L'+x(t)+' '+y(w)+'"/><circle cx="'+x(t)+'" cy="'+y(w)+'" r="4" fill="#182123" stroke="#b2cbc8" stroke-dasharray="none"/>';
+  }
+ }
+ const pts=[[0,0],...current.s.map(v=>v.slice(4))];
+ pts.forEach(([f,v],j)=>k+='<g transform="translate('+x(f)+' '+y(v)+')"><path d="M0 -8L8 0L0 8L-8 0Z" fill="#9ff3ce"/><text y="-14" text-anchor="middle" fill="#ebfff8">'+String.fromCharCode(65+j)+'</text></g>');
+ el('keys').innerHTML=k;el('handles').innerHTML=h;el('curve').setAttribute('d',d);el('trace').setAttribute('d',tr);frame(current.at);
+}
+buttons.forEach((b,i)=>b.onclick=()=>change(i));
+slider.oninput=()=>{stop();frame(+slider.value)};
+el('prev').onclick=()=>{stop();frame(+slider.value-1)};
+el('next').onclick=()=>{stop();frame(+slider.value+1)};
+el('play').onclick=()=>{
+ if(timer){stop();return}
+ if(+slider.value===period)frame(0);
+ el('play').textContent='Dừng';
+ timer=setInterval(()=>{frame(+slider.value+1);if(+slider.value===period)stop()},1000/6);
+};
+change(0);
+</script>
+</html>
